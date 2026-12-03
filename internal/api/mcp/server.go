@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -102,7 +103,7 @@ type authenticatedSnapshotCtxKey struct{}
 
 // Handler is POST /mcp. GET and DELETE return 405.
 // Framing, headers, server/discover, tools, and resources go through the
-// official Go SDK (v1.7.0). Lab bearer, origin policy, and
+// official Go SDK. Lab bearer, origin policy, and
 // subscriptions/listen (URI-only) stay in this adapter.
 func Handler(opts Options) http.Handler {
 	if opts.Version == "" {
@@ -205,8 +206,29 @@ func Handler(opts Options) http.Handler {
 		ctx := context.WithValue(r.Context(), principalCtxKey{}, p)
 		ctx = context.WithValue(ctx, authenticatedSnapshotCtxKey{}, snap)
 		r = r.WithContext(ctx)
+		preserveLiteralMcpName(r.Header)
 		sdk.ServeHTTP(w, r)
 	})
+}
+
+// preserveLiteralMcpName wraps values the Go SDK v1.9.0 would decode, so its
+// single decode yields the original literal for comparison and diagnostics.
+// Retest this behavior on SDK upgrades.
+func preserveLiteralMcpName(h http.Header) {
+	values := h.Values(headerName)
+	if len(values) != 1 {
+		return
+	}
+	const prefix, suffix = "=?base64?", "?="
+	value := values[0]
+	rest, ok := strings.CutPrefix(value, prefix)
+	if ok {
+		_, ok = strings.CutSuffix(rest, suffix)
+	}
+	if !ok {
+		return
+	}
+	h.Set(headerName, prefix+base64.StdEncoding.EncodeToString([]byte(value))+suffix)
 }
 
 func authenticate(r *http.Request, svc *auth.Service, snap *state.Snapshot) (auth.Principal, error) {

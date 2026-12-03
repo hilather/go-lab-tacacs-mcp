@@ -43,7 +43,7 @@
     "typescript-eslint": "8.73.0",
     "typescript7": "npm:typescript@7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {

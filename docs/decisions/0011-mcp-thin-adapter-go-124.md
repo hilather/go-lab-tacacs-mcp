@@ -42,7 +42,11 @@ in-tree JSON-RPC adapter. The Go pin is now 1.25.13 (`go 1.25.0` in
   (SDK default is `"public"`). Discover keeps `"public"`.
 - Discover `supportedVersions` is filtered to `["2026-07-28"]`. The SDK
   default list includes legacy versions that the header gate rejects.
-- `Mcp-Name` is ASCII only; the SDK does not decode `=?base64?...?=`.
+- `Mcp-Name` is ASCII only. Where the SDK validates names, TacLab compares
+  the header literally and an encoded alias returns HTTP 400 / `-32020`.
+  Go SDK v1.9.0 decodes `=?base64?...?=` once. The adapter adds an outer
+  base64 layer so that decode yields the original literal. Retest this
+  behavior on the next SDK bump.
 - Domain not-found on a registered tool is JSON-RPC `-32000`. The SDK
   rewrites any `WireError` with `-32601` as "method not found".
 - Unknown `prompts/get` is SDK `-32602`, not `404`/`-32601`.

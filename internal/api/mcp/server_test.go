@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -660,6 +661,85 @@ func TestMcpNameBase64NotDecoded(t *testing.T) {
 	}, map[string]string{headerName: enc})
 	if got.StatusCode != http.StatusBadRequest || got.Err == nil || got.Err.Code != codeHeaderMismatch {
 		t.Fatalf("base64 Mcp-Name status=%d err=%+v body=%s", got.StatusCode, got.Err, got.Raw)
+	}
+}
+
+func TestMcpNameEncodedAliasMismatch(t *testing.T) {
+	t.Parallel()
+	h := mcpHarness(t)
+	for _, tt := range []struct {
+		method string
+		key    string
+		name   string
+	}{
+		{method: "tools/call", key: "name", name: "taclab.system.status.get"},
+		{method: "resources/read", key: "uri", name: "taclab://status"},
+	} {
+		t.Run(tt.method, func(t *testing.T) {
+			encoded := "=?base64?" + base64.StdEncoding.EncodeToString([]byte(tt.name)) + "?="
+			params := map[string]any{tt.key: tt.name}
+			if tt.method == "tools/call" {
+				params["arguments"] = map[string]any{}
+			}
+			got := mcpRPC(t, h.HTTP, h.Token, tt.method, params, map[string]string{headerName: encoded})
+			if got.StatusCode != http.StatusBadRequest || got.Err == nil || got.Err.Code != codeHeaderMismatch {
+				t.Fatalf("status=%d body=%s", got.StatusCode, got.Raw)
+			}
+			var response rpcResponse
+			if err := json.Unmarshal(got.Raw, &response); err != nil || string(response.ID) != "1" {
+				t.Fatalf("want response id 1, body=%s err=%v", got.Raw, err)
+			}
+			want := "Mcp-Name header value '" + encoded + "' does not match body value '" + tt.name + "'"
+			if !strings.Contains(got.Err.Message, want) {
+				t.Fatalf("message=%q, want substring %q", got.Err.Message, want)
+			}
+		})
+	}
+}
+
+func TestMcpNameLiteralSentinel(t *testing.T) {
+	t.Parallel()
+	h := mcpHarness(t)
+	const literal = "=?base64?eA==?="
+	headers := map[string]string{headerName: literal}
+	called := mcpRPC(t, h.HTTP, h.Token, "tools/call", map[string]any{
+		"name":      literal,
+		"arguments": map[string]any{},
+	}, headers)
+	if called.Err == nil || called.Err.Code != codeInvalidParams || !strings.Contains(called.Err.Message, `unknown tool "`+literal+`"`) {
+		t.Fatalf("status=%d body=%s", called.StatusCode, called.Raw)
+	}
+	listed := mcpRPC(t, h.HTTP, h.Token, "tools/list", nil, headers)
+	if listed.StatusCode != http.StatusOK || listed.Err != nil {
+		t.Fatalf("status=%d body=%s", listed.StatusCode, listed.Raw)
+	}
+}
+
+func TestPreserveLiteralMcpName(t *testing.T) {
+	t.Parallel()
+	const literal = "=?base64?eA==?="
+	for _, tt := range []struct {
+		name   string
+		values []string
+		want   []string
+	}{
+		{name: "absent"},
+		{name: "empty", values: []string{""}, want: []string{""}},
+		{name: "plain", values: []string{"taclab.x"}, want: []string{"taclab.x"}},
+		{name: "overlapping markers", values: []string{"=?base64?="}, want: []string{"=?base64?="}},
+		{name: "sentinel", values: []string{literal}, want: []string{"=?base64?PT9iYXNlNjQ/ZUE9PT89?="}},
+		{name: "repeated", values: []string{literal, "taclab.x"}, want: []string{literal, "taclab.x"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := make(http.Header)
+			for _, value := range tt.values {
+				h.Add(headerName, value)
+			}
+			preserveLiteralMcpName(h)
+			if got := h.Values(headerName); !slices.Equal(got, tt.want) {
+				t.Fatalf("Mcp-Name = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

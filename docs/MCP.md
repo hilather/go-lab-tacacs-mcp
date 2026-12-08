@@ -27,7 +27,7 @@ Both paths use **identical** headers, tools, resources, and scopes.
 | Method / path | `POST /mcp` only. `GET` and `DELETE` return **405**. |
 | Protocol header | `MCP-Protocol-Version: 2026-07-28` — exclusive. Other versions → `400` / `-32022`. Opt out with `api.mcp.allow_legacy_clients: true` (default `false`): the header check is skipped and the SDK negotiates the version during `initialize`, so older-generation clients (MCP gateways/proxies) can connect. `subscriptions/listen` always requires the pinned version. |
 | Method header | `Mcp-Method` required. Must match the JSON-RPC `method` when both are present. |
-| Name header | `Mcp-Name` required for `tools/call`, `resources/read`, and `prompts/get`. **ASCII only.** |
+| Name header | `Mcp-Name` required for `tools/call`, `resources/read`, and `prompts/get`. **ASCII only.** Where the SDK validates names, TacLab compares the header literally and an encoded alias returns HTTP 400 / `-32020`. |
 | Accept | `application/json, text/event-stream`. The adapter fills a missing Accept header. |
 | Auth | `Authorization: Bearer <token>` |
 | WWW-Authenticate | `Bearer realm="taclab"` on 401. This is **not** OAuth discovery. |
@@ -44,6 +44,11 @@ Frozen RPC surface:
 - `subscriptions/listen` (URI-only notify on `taclab://events/recent`)
 
 `tools/list` and `resources/list` are **scope-filtered**. A missing scope is `permission_denied`, not an unknown tool.
+
+The adapter preserves literal `Mcp-Name` values through Go SDK v1.9.0's single
+`=?base64?...?=` decode. It rewrites the header only for `tools/call`,
+`resources/read`, and `prompts/get`, the methods whose `Mcp-Name` the SDK
+validates. Retest this behavior on the next SDK bump.
 
 Official MRTR elicitation is out of 1.0. Clients that insist on OAuth PRM will not complete discovery. That is an advertised 1.0 limit, not a bug.
 

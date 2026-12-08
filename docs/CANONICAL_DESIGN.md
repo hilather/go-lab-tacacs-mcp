@@ -350,7 +350,7 @@ Packet files live at the packet root. README required-reading links assume `docs
 
 8. **REST and MCP share one operation registry.** Same Go request/response types, scopes, revision, idempotency, redaction, events, and error codes. MCP is not an HTTP client of REST. Parity tests are merge-blocking.
 
-9. **MCP 2026-07-28 Streamable HTTP as specified.** POST `/mcp` only. Official Go SDK (`v1.7.0`, `Stateless = true`). Required headers `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` when applicable. Per-request `_meta`, `server/discover`, `resultType`. Origin policy as specified under `internal/api/mcp`. Same bearer token + scopes as REST. Listen is a change-notification channel, **not** an event firehose ([ADR 0011](https://github.com/hilather/go-lab-tacacs-mcp/blob/main/docs/decisions/0011-mcp-thin-adapter-go-124.md)). Lab static bearer is `EXEMPT_BY_ADR` vs the HTTP-authorization SHOULD.
+9. **MCP 2026-07-28 Streamable HTTP as specified.** POST `/mcp` only. Official Go SDK (`Stateless = true`). Required headers `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` when applicable. Per-request `_meta`, `server/discover`, `resultType`. Origin policy as specified under `internal/api/mcp`. Same bearer token + scopes as REST. Listen is a change-notification channel, **not** an event firehose ([ADR 0011](https://github.com/hilather/go-lab-tacacs-mcp/blob/main/docs/decisions/0011-mcp-thin-adapter-go-124.md)). Lab static bearer is `EXEMPT_BY_ADR` vs the HTTP-authorization SHOULD.
 
 10. **Secrets are typed and write-only.** File references by default; env refs opt-in for local dev. Canary tests scan every output surface. Shared-secret reuse uses a process-local HMAC key that is never persisted or exported.
 
@@ -893,7 +893,7 @@ Browser: `POST /api/v1/session` exchanges `Authorization: Bearer` for an HttpOnl
 
 ### `internal/api/mcp`
 
-Official Go SDK v1.7.0 (`Stateless = true`) for framing, `server/discover`, tools, and resources ([ADR 0011](https://github.com/hilather/go-lab-tacacs-mcp/blob/main/docs/decisions/0011-mcp-thin-adapter-go-124.md)). Lab bearer, origin policy, and URI-only `subscriptions/listen` stay in `internal/api/mcp`. Mount POST `/mcp` on the same `http.Server`. Implementers MUST follow this 2026-07-28 checklist — naming an SDK does not replace it.
+Official Go SDK (`Stateless = true`) for framing, `server/discover`, tools, and resources ([ADR 0011](https://github.com/hilather/go-lab-tacacs-mcp/blob/main/docs/decisions/0011-mcp-thin-adapter-go-124.md)). Lab bearer, origin policy, and URI-only `subscriptions/listen` stay in `internal/api/mcp`. Mount POST `/mcp` on the same `http.Server`. Implementers MUST follow this 2026-07-28 checklist — naming an SDK does not replace it.
 
 | Requirement | TacLab 1.0 |
 |---|---|
@@ -902,7 +902,7 @@ Official Go SDK v1.7.0 (`Stateless = true`) for framing, `server/discover`, tool
 | Header / `_meta` version | `MCP-Protocol-Version` MUST equal `_meta.io.modelcontextprotocol/protocolVersion`; mismatch → 400 `HeaderMismatch` |
 | Unsupported version | 400 + `UnsupportedProtocolVersionError` listing supported versions (`2026-07-28` only unless an ADR adds one). Discover `supportedVersions` is filtered to the same exclusive list |
 | `Mcp-Method` | Required on every request |
-| `Mcp-Name` | Required for `tools/call`, `resources/read`, and `prompts/get`. ASCII only — the SDK does not decode `=?base64?...?=`. TacLab 1.0 does not ship prompts; if a client calls `prompts/get` with a valid name header, the SDK returns `-32602` unknown prompt |
+| `Mcp-Name` | ASCII only. Required for `tools/call`, `resources/read`, and `prompts/get`. Where the SDK validates names, TacLab compares the header literally and an encoded alias returns HTTP 400 / `-32020`. The adapter preserves the literal through Go SDK v1.9.0's single `=?base64?...?=` decode. Retest on the next SDK bump. TacLab 1.0 does not ship prompts. A `prompts/get` call with a valid name header returns SDK error `-32602` (unknown prompt). |
 | Header/body mismatch | 400 JSON-RPC `-32020` `HeaderMismatch` |
 | Unknown RPC method | HTTP **404** + JSON-RPC `-32601`. Domain not-found on a registered tool uses `-32000` so the SDK does not rewrite it as "method not found" |
 | Client `Accept` | Must handle `application/json` and `text/event-stream`; tools normally return JSON; listen returns SSE |

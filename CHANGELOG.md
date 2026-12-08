@@ -4,6 +4,10 @@ All notable changes to TacLab (`taclabd`) are documented here.
 
 ## [Unreleased]
 
+### Security / toolchain
+
+- MCP Go SDK **1.8.0** → **1.9.0** ([#183](https://github.com/hilather/go-lab-tacacs-mcp/pull/183)). TacLab preserves literal `Mcp-Name` comparison and returns HTTP 400 / `-32020` for base64 aliases where the SDK validates names.
+
 ## [1.6.5] — 2026-12-07
 
 Operator-UI fix for API token creation ([#170](https://github.com/hilather/go-lab-tacacs-mcp/pull/170), fixes [#169](https://github.com/hilather/go-lab-tacacs-mcp/issues/169)), Go toolchain 1.26.11 ([#162](https://github.com/hilather/go-lab-tacacs-mcp/pull/162)), `golang.org/x/crypto` 0.59.0 ([#173](https://github.com/hilather/go-lab-tacacs-mcp/pull/173)), and Dependabot refreshes for the operator UI, its test tooling and release/CI actions ([#163](https://github.com/hilather/go-lab-tacacs-mcp/pull/163), [#164](https://github.com/hilather/go-lab-tacacs-mcp/pull/164), [#168](https://github.com/hilather/go-lab-tacacs-mcp/pull/168), [#174](https://github.com/hilather/go-lab-tacacs-mcp/pull/174)–[#182](https://github.com/hilather/go-lab-tacacs-mcp/pull/182), [#184](https://github.com/hilather/go-lab-tacacs-mcp/pull/184)–[#188](https://github.com/hilather/go-lab-tacacs-mcp/pull/188)). No TACACS+, RADIUS, REST, MCP or configuration change. The only intended TacLab behavior change is the operator-UI token-create fix; the two runtime UI dependency bumps (`@tanstack/react-query`, `react-router-dom`) are upstream patch/minor releases with no intended behavior change. This is **not** a RADIUS completeness release. `system.build.get` RADIUS `conformance_status` stays **`partial`**.

@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -102,7 +103,7 @@ type authenticatedSnapshotCtxKey struct{}
 
 // Handler is POST /mcp. GET and DELETE return 405.
 // Framing, headers, server/discover, tools, and resources go through the
-// official Go SDK (v1.7.0). Lab bearer, origin policy, and
+// official Go SDK. Lab bearer, origin policy, and
 // subscriptions/listen (URI-only) stay in this adapter.
 func Handler(opts Options) http.Handler {
 	if opts.Version == "" {
@@ -205,8 +206,50 @@ func Handler(opts Options) http.Handler {
 		ctx := context.WithValue(r.Context(), principalCtxKey{}, p)
 		ctx = context.WithValue(ctx, authenticatedSnapshotCtxKey{}, snap)
 		r = r.WithContext(ctx)
+		shieldMcpName(r.Header)
 		sdk.ServeHTTP(w, r)
 	})
+}
+
+// sdkReadsMcpName reports whether go-sdk v1.9.0 validateMcpHeaders reads
+// Mcp-Name for a request carrying this Mcp-Method header value
+// (mcp/streamable_headers.go:501). The comparison is exact and untrimmed, as in
+// the SDK; any other method never reaches the name check, so its header is
+// left untouched. Retest on SDK upgrades.
+func sdkReadsMcpName(method string) bool {
+	switch method {
+	case "tools/call", "resources/read", "prompts/get":
+		return true
+	}
+	return false
+}
+
+// shieldMcpName applies preserveLiteralMcpName only to requests whose
+// Mcp-Method makes the SDK read Mcp-Name.
+func shieldMcpName(h http.Header) {
+	if sdkReadsMcpName(h.Get(headerMethod)) {
+		preserveLiteralMcpName(h)
+	}
+}
+
+// preserveLiteralMcpName wraps values the Go SDK v1.9.0 would decode, so its
+// single decode yields the original literal for comparison and diagnostics.
+// Retest this behavior on SDK upgrades.
+func preserveLiteralMcpName(h http.Header) {
+	values := h.Values(headerName)
+	if len(values) != 1 {
+		return
+	}
+	const prefix, suffix = "=?base64?", "?="
+	value := values[0]
+	rest, ok := strings.CutPrefix(value, prefix)
+	if ok {
+		_, ok = strings.CutSuffix(rest, suffix)
+	}
+	if !ok {
+		return
+	}
+	h.Set(headerName, prefix+base64.StdEncoding.EncodeToString([]byte(value))+suffix)
 }
 
 func authenticate(r *http.Request, svc *auth.Service, snap *state.Snapshot) (auth.Principal, error) {

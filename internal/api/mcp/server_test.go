@@ -743,6 +743,39 @@ func TestPreserveLiteralMcpName(t *testing.T) {
 	}
 }
 
+func TestShieldMcpNameOnlyForNamedMethods(t *testing.T) {
+	t.Parallel()
+	const literal = "=?base64?eA==?="
+	const wrapped = "=?base64?PT9iYXNlNjQ/ZUE9PT89?="
+	for _, tt := range []struct {
+		method string
+		want   string
+	}{
+		{method: "tools/call", want: wrapped},
+		{method: "resources/read", want: wrapped},
+		{method: "prompts/get", want: wrapped},
+		{method: "tools/list", want: literal},
+		{method: "resources/list", want: literal},
+		{method: "server/discover", want: literal},
+		{method: "notifications/initialized", want: literal},
+		{method: "", want: literal},
+		{method: " tools/call", want: literal},
+		{method: "TOOLS/CALL", want: literal},
+	} {
+		t.Run(tt.method, func(t *testing.T) {
+			h := make(http.Header)
+			if tt.method != "" {
+				h.Set(headerMethod, tt.method)
+			}
+			h.Set(headerName, literal)
+			shieldMcpName(h)
+			if got := h.Get(headerName); got != tt.want {
+				t.Fatalf("Mcp-Name = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestResourcesListAndRead(t *testing.T) {
 	t.Parallel()
 	h := mcpHarness(t)

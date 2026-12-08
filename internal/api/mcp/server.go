@@ -206,9 +206,30 @@ func Handler(opts Options) http.Handler {
 		ctx := context.WithValue(r.Context(), principalCtxKey{}, p)
 		ctx = context.WithValue(ctx, authenticatedSnapshotCtxKey{}, snap)
 		r = r.WithContext(ctx)
-		preserveLiteralMcpName(r.Header)
+		shieldMcpName(r.Header)
 		sdk.ServeHTTP(w, r)
 	})
+}
+
+// sdkReadsMcpName reports whether go-sdk v1.9.0 validateMcpHeaders reads
+// Mcp-Name for a request carrying this Mcp-Method header value
+// (mcp/streamable_headers.go:501). The comparison is exact and untrimmed, as in
+// the SDK; any other method never reaches the name check, so its header is
+// left untouched. Retest on SDK upgrades.
+func sdkReadsMcpName(method string) bool {
+	switch method {
+	case "tools/call", "resources/read", "prompts/get":
+		return true
+	}
+	return false
+}
+
+// shieldMcpName applies preserveLiteralMcpName only to requests whose
+// Mcp-Method makes the SDK read Mcp-Name.
+func shieldMcpName(h http.Header) {
+	if sdkReadsMcpName(h.Get(headerMethod)) {
+		preserveLiteralMcpName(h)
+	}
 }
 
 // preserveLiteralMcpName wraps values the Go SDK v1.9.0 would decode, so its

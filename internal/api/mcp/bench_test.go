@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/base64"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -46,6 +47,23 @@ func BenchmarkStatusToolEncodedName(b *testing.B) {
 			"arguments": map[string]any{},
 		}, headers)
 		if got.StatusCode != http.StatusBadRequest || got.Err == nil || got.Err.Code != codeHeaderMismatch {
+			b.Fatalf("status=%d err=%+v", got.StatusCode, got.Err)
+		}
+	}
+}
+
+// BenchmarkToolsListLargeMcpName sends tools/list with a 512 KiB
+// sentinel-shaped Mcp-Name header. The SDK never reads Mcp-Name for this
+// method, so the adapter must not rewrite it (AGENTS.md 15% allocation cap).
+func BenchmarkToolsListLargeMcpName(b *testing.B) {
+	h := mcpHarness(b)
+	value := "=?base64?" + strings.Repeat("A", 512*1024-len("=?base64??=")) + "?="
+	headers := map[string]string{headerName: value}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		got := mcpRPC(b, h.HTTP, h.Token, "tools/list", nil, headers)
+		if got.StatusCode != http.StatusOK || got.Err != nil {
 			b.Fatalf("status=%d err=%+v", got.StatusCode, got.Err)
 		}
 	}

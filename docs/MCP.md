@@ -46,7 +46,9 @@ Frozen RPC surface:
 `tools/list` and `resources/list` are **scope-filtered**. A missing scope is `permission_denied`, not an unknown tool.
 
 The adapter preserves literal `Mcp-Name` values through Go SDK v1.9.0's single
-`=?base64?...?=` decode. Retest this behavior on the next SDK bump.
+`=?base64?...?=` decode. It rewrites the header only for `tools/call`,
+`resources/read`, and `prompts/get`, the methods whose `Mcp-Name` the SDK
+validates. Retest this behavior on the next SDK bump.
 
 Official MRTR elicitation is out of 1.0. Clients that insist on OAuth PRM will not complete discovery. That is an advertised 1.0 limit, not a bug.
 

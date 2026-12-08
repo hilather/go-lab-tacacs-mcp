@@ -4,14 +4,28 @@ All notable changes to TacLab (`taclabd`) are documented here.
 
 ## [Unreleased]
 
-### Fixed
-
-- UI: API token creation omits `Idempotency-Key`, restoring the one-time bearer display and token-table refresh ([#169](https://github.com/hilather/go-lab-tacacs-mcp/issues/169)).
-
 ### Security / toolchain
 
 - MCP Go SDK **1.8.0** → **1.9.0** ([#183](https://github.com/hilather/go-lab-tacacs-mcp/pull/183)). TacLab preserves literal `Mcp-Name` comparison and returns HTTP 400 / `-32020` for base64 aliases where the SDK validates names.
-- Go toolchain **1.26.10** → **1.26.11** (`go.mod` `toolchain`, Actions `go-version`, Docker `GO_VERSION` / smoke image, docs); go1.26.11 includes security fixes to cgo, the go command, the compiler, the linker and net/http.
+
+## [1.6.5] — 2026-12-07
+
+Operator-UI fix for API token creation ([#170](https://github.com/hilather/go-lab-tacacs-mcp/pull/170), fixes [#169](https://github.com/hilather/go-lab-tacacs-mcp/issues/169)), Go toolchain 1.26.11 ([#162](https://github.com/hilather/go-lab-tacacs-mcp/pull/162)), `golang.org/x/crypto` 0.59.0 ([#173](https://github.com/hilather/go-lab-tacacs-mcp/pull/173)), and Dependabot refreshes for the operator UI, its test tooling and release/CI actions ([#163](https://github.com/hilather/go-lab-tacacs-mcp/pull/163), [#164](https://github.com/hilather/go-lab-tacacs-mcp/pull/164), [#168](https://github.com/hilather/go-lab-tacacs-mcp/pull/168), [#174](https://github.com/hilather/go-lab-tacacs-mcp/pull/174)–[#182](https://github.com/hilather/go-lab-tacacs-mcp/pull/182), [#184](https://github.com/hilather/go-lab-tacacs-mcp/pull/184)–[#188](https://github.com/hilather/go-lab-tacacs-mcp/pull/188)). No TACACS+, RADIUS, REST, MCP or configuration change. The only intended TacLab behavior change is the operator-UI token-create fix; the two runtime UI dependency bumps (`@tanstack/react-query`, `react-router-dom`) are upstream patch/minor releases with no intended behavior change. This is **not** a RADIUS completeness release. `system.build.get` RADIUS `conformance_status` stays **`partial`**.
+
+### Fixed
+
+- UI: API token creation omits `Idempotency-Key`, restoring the one-time bearer display and token-table refresh ([#169](https://github.com/hilather/go-lab-tacacs-mcp/issues/169), [#170](https://github.com/hilather/go-lab-tacacs-mcp/pull/170)). The operator UI always sent `Idempotency-Key` on `POST /api/v1/tokens`, but `tokens.create` is deliberately not replayable (ADR 0033: a one-time bearer must never be cached), so the server rejected every UI create with 400 `invalid_argument` ("operation does not support idempotency keys") and the UI could not create a token. The UI no longer generates or sends a key and still sends `If-Match`; the server replay allowlist is unchanged (`tokens.create` still rejects a keyed request). The OpenAPI spec (`api/openapi.json`, generated from `internal/api/rest/openapi.go`) still lists the `Idempotency-Key` parameter on `POST /api/v1/tokens`; that is not corrected in this release (tracked in [#171](https://github.com/hilather/go-lab-tacacs-mcp/issues/171)). A new Playwright spec (`web/e2e/tokens-real-api.spec.ts`) runs a real `taclabd` built from the checkout to cover the create path; it is test-only.
+
+### Security / toolchain
+
+- Go toolchain **1.26.10** → **1.26.11** (`go.mod` `toolchain`, Actions `go-version`, Docker `GO_VERSION` / smoke image, docs); go1.26.11 includes security fixes to cgo, the go command, the compiler, the linker and net/http ([#162](https://github.com/hilather/go-lab-tacacs-mcp/pull/162)).
+- `golang.org/x/crypto` 0.58.0 → 0.59.0, which also moves `golang.org/x/text` 0.43.0 → 0.44.0, `golang.org/x/sync` 0.24.0 → 0.25.0 and `golang.org/x/sys` 0.49.0 → 0.50.0 ([#173](https://github.com/hilather/go-lab-tacacs-mcp/pull/173)). TacLab imports `x/crypto/argon2` and `x/crypto/md4`, and `x/text/secure/precis`; it does not import `x/crypto/ssh`, where most of the 0.59.0 changes are.
+- Actions: `actions/setup-go` v7.0.0 → v7.1.0 in `ci.yml` (SHA-pinned, [#179](https://github.com/hilather/go-lab-tacacs-mcp/pull/179)); release workflow `docker/login-action` v4.7.0 → v4.8.0 (SHA-pinned, [#163](https://github.com/hilather/go-lab-tacacs-mcp/pull/163)).
+
+### Changed
+
+- Operator UI runtime dependencies (bundled into the embedded SPA): `@tanstack/react-query` 5.104.5 → 5.108.3 ([#168](https://github.com/hilather/go-lab-tacacs-mcp/pull/168), [#182](https://github.com/hilather/go-lab-tacacs-mcp/pull/182)) and `react-router-dom` 7.18.5 → 7.18.7 ([#184](https://github.com/hilather/go-lab-tacacs-mcp/pull/184)). Patch/minor refreshes; no UI behavior change is intended beyond the token-create fix above.
+- Web development and test tooling (dev/test dependencies; `vite` and `@vitejs/plugin-react` only affect how the SPA bundle is built, and none of these packages is in the runtime image): `vite` 8.3.5 → 8.4.0 ([#176](https://github.com/hilather/go-lab-tacacs-mcp/pull/176), [#185](https://github.com/hilather/go-lab-tacacs-mcp/pull/185)), `vitest` 5.0.5 → 5.1.2 ([#188](https://github.com/hilather/go-lab-tacacs-mcp/pull/188)), `jsdom` 30.1.3 → 31.0.1 (major, test-only; upstream's 31.0.0 breaking changes are the optional canvas backend moving to `@napi-rs/canvas`, a new CSS engine, and HTML/XML parsing that can pause at blocking scripts; the web tests and CI pass on it; [#174](https://github.com/hilather/go-lab-tacacs-mcp/pull/174)), `@testing-library/jest-dom` 7.0.1 → 8.0.0 (major; its breaking change drops support for vitest versions below 5, which this tree already uses; [#180](https://github.com/hilather/go-lab-tacacs-mcp/pull/180)), `@testing-library/user-event` 14.6.8 → 14.6.12 ([#175](https://github.com/hilather/go-lab-tacacs-mcp/pull/175)), `@playwright/test` 1.64.1 → 1.65.1 ([#177](https://github.com/hilather/go-lab-tacacs-mcp/pull/177)), `@vitejs/plugin-react` 6.2.1 → 6.3.0 ([#164](https://github.com/hilather/go-lab-tacacs-mcp/pull/164)), `eslint` 10.14.0 → 10.16.0 ([#178](https://github.com/hilather/go-lab-tacacs-mcp/pull/178), [#187](https://github.com/hilather/go-lab-tacacs-mcp/pull/187)), `eslint-plugin-react-refresh` 0.5.7 → 0.5.8 ([#186](https://github.com/hilather/go-lab-tacacs-mcp/pull/186)), `typescript-eslint` 8.72.1 → 8.73.0 ([#181](https://github.com/hilather/go-lab-tacacs-mcp/pull/181)).
 
 ## [1.6.4] — 2026-11-09
 

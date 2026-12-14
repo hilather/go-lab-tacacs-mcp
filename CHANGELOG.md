@@ -4,10 +4,21 @@ All notable changes to TacLab (`taclabd`) are documented here.
 
 ## [Unreleased]
 
+## [1.6.6] — 2026-12-14
+
+MCP Go SDK 1.9.0 ([#183](https://github.com/hilather/go-lab-tacacs-mcp/pull/183)), including TacLab's preservation of literal `Mcp-Name` comparison (returns HTTP 400 / `-32020` for base64 aliases where the SDK validates names), Go toolchain 1.26.12 ([#199](https://github.com/hilather/go-lab-tacacs-mcp/pull/199)), which fixes the flagged advisories (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7037, GO-2026-7039), `golang.org/x/crypto` 0.60.0 ([#191](https://github.com/hilather/go-lab-tacacs-mcp/pull/191)), `actions/setup-node` 7.2.0 ([#192](https://github.com/hilather/go-lab-tacacs-mcp/pull/192)), and Dependabot refreshes for the operator UI and its test tooling ([#193](https://github.com/hilather/go-lab-tacacs-mcp/pull/193)–[#197](https://github.com/hilather/go-lab-tacacs-mcp/pull/197)). No TACACS+, RADIUS, REST or configuration change is intended. This is **not** a RADIUS completeness release. `system.build.get` RADIUS `conformance_status` stays **`partial`**.
+
 ### Security / toolchain
 
+- Go toolchain **1.26.11** → **1.26.12** (`go.mod` `toolchain`, Actions `go-version`, Docker `GO_VERSION` / smoke image, docs); go1.26.12 fixes the Go standard library advisories GO-2026-7052, GO-2026-7051, GO-2026-7049 and GO-2026-7037 (net/http) and GO-2026-7039 (mime/multipart) flagged by govulncheck ([#199](https://github.com/hilather/go-lab-tacacs-mcp/pull/199)).
 - MCP Go SDK **1.8.0** → **1.9.0** ([#183](https://github.com/hilather/go-lab-tacacs-mcp/pull/183)). TacLab preserves literal `Mcp-Name` comparison and returns HTTP 400 / `-32020` for base64 aliases where the SDK validates names.
-- Go toolchain **1.26.11** → **1.26.12** (`go.mod` `toolchain`, Actions `go-version`, Docker `GO_VERSION` / smoke image, docs); go1.26.12 fixes the Go standard library advisories GO-2026-7052, GO-2026-7051, GO-2026-7049 and GO-2026-7037 (net/http) and GO-2026-7039 (mime/multipart) flagged by govulncheck.
+- `golang.org/x/crypto` 0.59.0 → 0.60.0 ([#191](https://github.com/hilather/go-lab-tacacs-mcp/pull/191)). `go.mod`/`go.sum` only; no other Go module moved (`golang.org/x/text` stays 0.44.0, `golang.org/x/sync` 0.25.0, `golang.org/x/sys` 0.50.0). TacLab imports `x/crypto/argon2` and `x/crypto/md4`, and `x/text/secure/precis`; it does not import `x/crypto/ssh`, where most of the 0.60.0 changes are.
+- Actions: `actions/setup-node` v7.1.0 → v7.2.0 in `ci.yml` (SHA-pinned, [#192](https://github.com/hilather/go-lab-tacacs-mcp/pull/192)).
+
+### Changed
+
+- Operator UI runtime dependencies (bundled into the embedded SPA): `@tanstack/react-query` 5.108.3 → 5.108.6 ([#195](https://github.com/hilather/go-lab-tacacs-mcp/pull/195)), with `@tanstack/query-core` 5.108.3 → 5.108.6. Patch refresh; no UI behavior change intended.
+- Web development and test tooling (dev/test dependencies; `vite` and `@vitejs/plugin-react` only affect how the SPA bundle is built, and none of these packages is in the runtime image): `@types/react` 19.3.0 → 19.3.3 ([#193](https://github.com/hilather/go-lab-tacacs-mcp/pull/193)), `@vitejs/plugin-react` 6.3.0 → 6.3.1 ([#194](https://github.com/hilather/go-lab-tacacs-mcp/pull/194)), `@playwright/test` 1.65.1 → 1.65.2 ([#196](https://github.com/hilather/go-lab-tacacs-mcp/pull/196); `playwright` and `playwright-core` 1.65.1 → 1.65.2 move with it), `vite` 8.4.0 → 8.4.1 ([#197](https://github.com/hilather/go-lab-tacacs-mcp/pull/197)).
 
 ## [1.6.5] — 2026-12-07
 

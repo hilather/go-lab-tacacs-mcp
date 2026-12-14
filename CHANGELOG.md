@@ -7,6 +7,7 @@ All notable changes to TacLab (`taclabd`) are documented here.
 ### Security / toolchain
 
 - MCP Go SDK **1.8.0** → **1.9.0** ([#183](https://github.com/hilather/go-lab-tacacs-mcp/pull/183)). TacLab preserves literal `Mcp-Name` comparison and returns HTTP 400 / `-32020` for base64 aliases where the SDK validates names.
+- Go toolchain **1.26.11** → **1.26.12** (`go.mod` `toolchain`, Actions `go-version`, Docker `GO_VERSION` / smoke image, docs); go1.26.12 fixes the Go standard library advisories GO-2026-7052, GO-2026-7051, GO-2026-7049 and GO-2026-7037 (net/http) and GO-2026-7039 (mime/multipart) flagged by govulncheck.
 
 ## [1.6.5] — 2026-12-07
 

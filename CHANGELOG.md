@@ -4,6 +4,20 @@ All notable changes to TacLab (`taclabd`) are documented here.
 
 ## [Unreleased]
 
+## [1.6.8] — 2026-12-28
+
+Dependabot dependency refreshes only: `golang.org/x/crypto` 0.62.0 ([#209](https://github.com/hilather/go-lab-tacacs-mcp/pull/209)), `actions/upload-pages-artifact` 5.0.1 ([#210](https://github.com/hilather/go-lab-tacacs-mcp/pull/210)), and operator UI and its test tooling ([#211](https://github.com/hilather/go-lab-tacacs-mcp/pull/211)–[#215](https://github.com/hilather/go-lab-tacacs-mcp/pull/215)). No TACACS+, RADIUS, REST, MCP or configuration change is intended. This is **not** a RADIUS completeness release. `system.build.get` RADIUS `conformance_status` stays **`partial`**.
+
+### Security / toolchain
+
+- `golang.org/x/crypto` 0.61.0 → 0.62.0 ([#209](https://github.com/hilather/go-lab-tacacs-mcp/pull/209)). `go.mod`/`go.sum` only; no other Go module moved (`golang.org/x/text` stays 0.45.0, `golang.org/x/sync` 0.25.0, `golang.org/x/sys` 0.51.0). TacLab imports `x/crypto/argon2` and `x/crypto/md4`; it does not import `x/crypto/ssh`.
+- Actions: `actions/upload-pages-artifact` v5.0.0 → v5.0.1 in `pages.yml` (SHA-pinned, [#210](https://github.com/hilather/go-lab-tacacs-mcp/pull/210)).
+
+### Changed
+
+- Operator UI runtime dependencies (bundled into the embedded SPA): `@tanstack/react-query` 5.108.7 → 5.108.9 ([#214](https://github.com/hilather/go-lab-tacacs-mcp/pull/214)), with `@tanstack/query-core` 5.108.7 → 5.108.9. Patch refresh; no UI behavior change intended.
+- Web development and test tooling (dev/test dependencies; `vite` only affects how the SPA bundle is built, and none of these packages is in the runtime image): `eslint` 10.16.0 → 10.17.0 ([#211](https://github.com/hilather/go-lab-tacacs-mcp/pull/211)), `@types/react` 19.3.3 → 19.3.4 ([#212](https://github.com/hilather/go-lab-tacacs-mcp/pull/212)), `vite` 8.4.3 → 8.4.5 ([#213](https://github.com/hilather/go-lab-tacacs-mcp/pull/213); lockfile `rolldown` 1.4.0 → 1.5.1 moves with it), `typescript-eslint` 8.75.0 → 8.76.0 ([#215](https://github.com/hilather/go-lab-tacacs-mcp/pull/215)).
+
 ## [1.6.7] — 2026-12-21
 
 Dependabot dependency refreshes only: MCP Go SDK 1.9.1 ([#200](https://github.com/hilather/go-lab-tacacs-mcp/pull/200)), `golang.org/x/text` 0.45.0 ([#201](https://github.com/hilather/go-lab-tacacs-mcp/pull/201)), `golang.org/x/crypto` 0.61.0 ([#202](https://github.com/hilather/go-lab-tacacs-mcp/pull/202)), and operator UI and its test tooling ([#203](https://github.com/hilather/go-lab-tacacs-mcp/pull/203)–[#207](https://github.com/hilather/go-lab-tacacs-mcp/pull/207)). No TACACS+, RADIUS, REST, MCP or configuration change is intended. This is **not** a RADIUS completeness release. `system.build.get` RADIUS `conformance_status` stays **`partial`**.
